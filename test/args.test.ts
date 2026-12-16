@@ -1,0 +1,24 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parseArgs } from "../src/args.js";
+
+test("parses urls and defaults", () => {
+  const a = parseArgs(["https://a.test"]);
+  assert.deepEqual(a, { urls: ["https://a.test"], timeoutMs: 5000, retries: 0, json: false });
+});
+
+test("parses options", () => {
+  const a = parseArgs(["--timeout", "1000", "--retries", "2", "--json", "https://a.test", "https://b.test"]);
+  assert.equal(a.timeoutMs, 1000);
+  assert.equal(a.retries, 2);
+  assert.equal(a.json, true);
+  assert.equal(a.urls.length, 2);
+});
+
+test("rejects missing urls, bad numbers, unknown flags and invalid urls", () => {
+  assert.throws(() => parseArgs([]), /at least one URL/);
+  assert.throws(() => parseArgs(["--timeout", "abc", "https://a.test"]), /non-negative integer/);
+  assert.throws(() => parseArgs(["--timeout"]), /non-negative integer/);
+  assert.throws(() => parseArgs(["--nope", "https://a.test"]), /unknown option/);
+  assert.throws(() => parseArgs(["not a url"]), /invalid URL/);
+});
