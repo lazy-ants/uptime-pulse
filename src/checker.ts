@@ -1,0 +1,63 @@
+import type { CheckOptions, CheckResult } from "./types.js";
+
+export type Fetcher = typeof fetch;
+
+/** Checks a single URL. Any 2xx/3xx response counts as "up". */
+export async function checkUrl(
+  url: string,
+  options: CheckOptions,
+  fetcher: Fetcher = fetch,
+): Promise<CheckResult> {
+  const maxAttempts = options.retries + 1;
+  let last: CheckResult | undefined;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    last = await singleAttempt(url, options.timeoutMs, attempt, fetcher);
+    if (last.status === "up") return last;
+  }
+  return last as CheckResult;
+}
+
+async function singleAttempt(
+  url: string,
+  timeoutMs: number,
+  attempt: number,
+  fetcher: Fetcher,
+): Promise<CheckResult> {
+  const started = performance.now();
+  try {
+    const res = await fetcher(url, {
+      method: "GET",
+      redirect: "manual",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const latencyMs = Math.round(performance.now() - started);
+    const up = res.status >= 200 && res.status < 400;
+    return {
+      url,
+      status: up ? "up" : "down",
+      httpStatus: res.status,
+      latencyMs,
+      attempts: attempt,
+      ...(up ? {} : { error: `unexpected status ${res.status}` }),
+    };
+  } catch (err) {
+    return {
+      url,
+      status: "down",
+      httpStatus: null,
+      latencyMs: Math.round(performance.now() - started),
+      attempts: attempt,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+/** Checks all URLs concurrently, preserving input order. */
+export function checkAll(
+  urls: string[],
+  options: CheckOptions,
+  fetcher: Fetcher = fetch,
+): Promise<CheckResult[]> {
+  return Promise.all(urls.map((u) => checkUrl(u, options, fetcher)));
+}
