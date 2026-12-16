@@ -4,7 +4,7 @@ import { parseArgs } from "../src/args.js";
 
 test("parses urls and defaults", () => {
   const a = parseArgs(["https://a.test"]);
-  assert.deepEqual(a, { urls: ["https://a.test"], timeoutMs: 5000, retries: 0, json: false, version: false });
+  assert.deepEqual(a, { urls: ["https://a.test"], timeoutMs: 5000, retries: 0, json: false, version: false, readStdin: false });
 });
 
 test("parses options", () => {
@@ -25,4 +25,11 @@ test("rejects missing urls, bad numbers, unknown flags and invalid urls", () => 
 
 test("--version short-circuits URL validation", () => {
   assert.equal(parseArgs(["--version"]).version, true);
+});
+
+test("a lone dash means read URLs from stdin", () => {
+  const a = parseArgs(["-"]);
+  assert.equal(a.readStdin, true);
+  assert.deepEqual(a.urls, []);
+  assert.equal(parseArgs(["-", "https://a.test"]).urls.length, 1);
 });

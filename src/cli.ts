@@ -2,7 +2,14 @@
 import { parseArgs } from "./args.js";
 import { checkAll } from "./checker.js";
 import { formatTable, summarize } from "./format.js";
+import { parseUrlList } from "./stdin.js";
 import { VERSION } from "./version.js";
+
+async function readAll(stream: NodeJS.ReadableStream): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  return Buffer.concat(chunks).toString("utf8");
+}
 
 async function main(): Promise<number> {
   let args;
@@ -10,7 +17,7 @@ async function main(): Promise<number> {
     args = parseArgs(process.argv.slice(2));
   } catch (err) {
     console.error(`error: ${(err as Error).message}`);
-    console.error("usage: uptime-pulse [--timeout ms] [--retries n] [--json] [--version] <url>...");
+    console.error("usage: uptime-pulse [--timeout ms] [--retries n] [--json] [--version] <url>... | -");
     return 2;
   }
 
@@ -19,7 +26,16 @@ async function main(): Promise<number> {
     return 0;
   }
 
-  const results = await checkAll(args.urls, { timeoutMs: args.timeoutMs, retries: args.retries });
+  const urls = [...args.urls];
+  if (args.readStdin) {
+    urls.push(...parseUrlList(await readAll(process.stdin)));
+    if (urls.length === 0) {
+      console.error("error: no URLs on stdin");
+      return 2;
+    }
+  }
+
+  const results = await checkAll(urls, { timeoutMs: args.timeoutMs, retries: args.retries });
   if (args.json) {
     console.log(JSON.stringify(results, null, 2));
   } else {
