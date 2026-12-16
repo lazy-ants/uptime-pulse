@@ -17,7 +17,7 @@ async function main(): Promise<number> {
     args = parseArgs(process.argv.slice(2));
   } catch (err) {
     console.error(`error: ${(err as Error).message}`);
-    console.error("usage: uptime-pulse [--timeout ms] [--retries n] [-H "Name: value"] [--json] [--version] <url>... | -");
+    console.error("usage: uptime-pulse [--timeout ms] [--retries n] [-H \"Name: value\"] [--json] [--version] <url>... | -");
     return 2;
   }
 
