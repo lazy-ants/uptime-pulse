@@ -1,0 +1,21 @@
+{
+  "name": "uptime-pulse",
+  "version": "0.1.0",
+  "description": "Tiny CLI that checks a list of URLs and reports status and latency",
+  "license": "MIT",
+  "author": "Lazy Ants Agency",
+  "type": "module",
+  "bin": { "uptime-pulse": "dist/src/cli.js" },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --test test/*.test.ts",
+    "start": "node dist/src/cli.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
