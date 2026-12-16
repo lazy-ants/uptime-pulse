@@ -1,5 +1,7 @@
 # uptime-pulse
 
+[![CI](https://github.com/lazy-ants/uptime-pulse/actions/workflows/ci.yml/badge.svg)](https://github.com/lazy-ants/uptime-pulse/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 A tiny TypeScript/Node.js CLI that checks a list of URLs and reports status and latency.
 
 ```
