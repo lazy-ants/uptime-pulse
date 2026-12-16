@@ -2,6 +2,7 @@
 import { parseArgs } from "./args.js";
 import { checkAll } from "./checker.js";
 import { formatTable, summarize } from "./format.js";
+import { VERSION } from "./version.js";
 
 async function main(): Promise<number> {
   let args;
@@ -9,8 +10,13 @@ async function main(): Promise<number> {
     args = parseArgs(process.argv.slice(2));
   } catch (err) {
     console.error(`error: ${(err as Error).message}`);
-    console.error("usage: uptime-pulse [--timeout ms] [--retries n] [--json] <url>...");
+    console.error("usage: uptime-pulse [--timeout ms] [--retries n] [--json] [--version] <url>...");
     return 2;
+  }
+
+  if (args.version) {
+    console.log(VERSION);
+    return 0;
   }
 
   const results = await checkAll(args.urls, { timeoutMs: args.timeoutMs, retries: args.retries });

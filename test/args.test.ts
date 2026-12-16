@@ -4,7 +4,7 @@ import { parseArgs } from "../src/args.js";
 
 test("parses urls and defaults", () => {
   const a = parseArgs(["https://a.test"]);
-  assert.deepEqual(a, { urls: ["https://a.test"], timeoutMs: 5000, retries: 0, json: false });
+  assert.deepEqual(a, { urls: ["https://a.test"], timeoutMs: 5000, retries: 0, json: false, version: false });
 });
 
 test("parses options", () => {
@@ -21,4 +21,8 @@ test("rejects missing urls, bad numbers, unknown flags and invalid urls", () => 
   assert.throws(() => parseArgs(["--timeout"]), /non-negative integer/);
   assert.throws(() => parseArgs(["--nope", "https://a.test"]), /unknown option/);
   assert.throws(() => parseArgs(["not a url"]), /invalid URL/);
+});
+
+test("--version short-circuits URL validation", () => {
+  assert.equal(parseArgs(["--version"]).version, true);
 });

@@ -3,12 +3,14 @@ export interface CliArgs {
   timeoutMs: number;
   retries: number;
   json: boolean;
+  version: boolean;
 }
 
 export function parseArgs(argv: string[]): CliArgs {
-  const args: CliArgs = { urls: [], timeoutMs: 5000, retries: 0, json: false };
+  const args: CliArgs = { urls: [], timeoutMs: 5000, retries: 0, json: false, version: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
+    if (a === "--version") return { ...args, version: true };
     if (a === "--json") args.json = true;
     else if (a === "--timeout" || a === "--retries") {
       const raw = argv[++i];
