@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Tiny CLI that checks a list of URLs and reports status and latency",
   "license": "MIT",
-  "author": "Lazy Ants Agency",
+  "author": "Lazy Ants",
   "type": "module",
   "bin": { "uptime-pulse": "dist/src/cli.js" },
   "engines": { "node": ">=20" },

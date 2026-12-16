@@ -56,4 +56,4 @@ Redirects are not followed: any 2xx/3xx response counts as up.
 
 ## License
 
-MIT © Lazy Ants Agency
+MIT © Lazy Ants
