@@ -23,7 +23,20 @@ npm run build
 node dist/src/cli.js --timeout 3000 --retries 2 --json https://example.com
 ```
 
-Options: `--timeout <ms>` (default 5000), `--retries <n>` (default 0), `--json`.
+Options:
+
+| Option | Meaning |
+|---|---|
+| `--timeout <ms>` | per-request timeout (default 5000) |
+| `--retries <n>` | extra attempts on failure (default 0) |
+| `-H, --header "Name: value"` | add a request header, repeatable |
+| `--json` | machine-readable output |
+| `--version` | print the version |
+| `-` | read URLs from stdin (one per line, `#` comments allowed) |
+
+```bash
+cat urls.txt | uptime-pulse -H "Authorization: Bearer $TOKEN" --retries 2 -
+```
 
 ## Docker
 

@@ -4,7 +4,7 @@ import { parseArgs } from "../src/args.js";
 
 test("parses urls and defaults", () => {
   const a = parseArgs(["https://a.test"]);
-  assert.deepEqual(a, { urls: ["https://a.test"], timeoutMs: 5000, retries: 0, json: false, version: false, readStdin: false });
+  assert.deepEqual(a, { urls: ["https://a.test"], timeoutMs: 5000, retries: 0, json: false, version: false, readStdin: false, headers: {} });
 });
 
 test("parses options", () => {
@@ -32,4 +32,11 @@ test("a lone dash means read URLs from stdin", () => {
   assert.equal(a.readStdin, true);
   assert.deepEqual(a.urls, []);
   assert.equal(parseArgs(["-", "https://a.test"]).urls.length, 1);
+});
+
+test("-H collects headers and validates the format", () => {
+  const a = parseArgs(["-H", "Authorization: Bearer abc", "--header", "X-Env:prod", "https://a.test"]);
+  assert.deepEqual(a.headers, { Authorization: "Bearer abc", "X-Env": "prod" });
+  assert.throws(() => parseArgs(["-H", "oops", "https://a.test"]), /Name: value/);
+  assert.throws(() => parseArgs(["-H"]), /Name: value/);
 });

@@ -6,10 +6,11 @@ export interface CliArgs {
   version: boolean;
   /** true when a lone `-` asks for URLs on stdin */
   readStdin: boolean;
+  headers: Record<string, string>;
 }
 
 export function parseArgs(argv: string[]): CliArgs {
-  const args: CliArgs = { urls: [], timeoutMs: 5000, retries: 0, json: false, version: false, readStdin: false };
+  const args: CliArgs = { urls: [], timeoutMs: 5000, retries: 0, json: false, version: false, readStdin: false, headers: {} };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a === "--version") return { ...args, version: true };
@@ -22,6 +23,11 @@ export function parseArgs(argv: string[]): CliArgs {
       }
       if (a === "--timeout") args.timeoutMs = n;
       else args.retries = n;
+    } else if (a === "-H" || a === "--header") {
+      const raw = argv[++i];
+      const sep = raw === undefined ? -1 : raw.indexOf(":");
+      if (raw === undefined || sep <= 0) throw new Error(`${a} expects "Name: value"`);
+      args.headers[raw.slice(0, sep).trim()] = raw.slice(sep + 1).trim();
     } else if (a.startsWith("--")) {
       throw new Error(`unknown option ${a}`);
     } else if (a === "-") {

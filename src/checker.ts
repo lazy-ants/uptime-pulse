@@ -12,7 +12,7 @@ export async function checkUrl(
   let last: CheckResult | undefined;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    last = await singleAttempt(url, options.timeoutMs, attempt, fetcher);
+    last = await singleAttempt(url, options, attempt, fetcher);
     if (last.status === "up") return last;
   }
   return last as CheckResult;
@@ -20,7 +20,7 @@ export async function checkUrl(
 
 async function singleAttempt(
   url: string,
-  timeoutMs: number,
+  options: CheckOptions,
   attempt: number,
   fetcher: Fetcher,
 ): Promise<CheckResult> {
@@ -29,7 +29,8 @@ async function singleAttempt(
     const res = await fetcher(url, {
       method: "GET",
       redirect: "manual",
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: AbortSignal.timeout(options.timeoutMs),
+      ...(options.headers ? { headers: options.headers } : {}),
     });
     const latencyMs = Math.round(performance.now() - started);
     const up = res.status >= 200 && res.status < 400;

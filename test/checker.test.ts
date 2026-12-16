@@ -57,3 +57,13 @@ test("checkAll preserves input order", async () => {
   const res = await checkAll(["https://ok.test", "https://bad.test"], opts, fetcher as typeof fetch);
   assert.deepEqual(res.map((r) => r.status), ["up", "down"]);
 });
+
+test("custom headers are forwarded to fetch", async () => {
+  let seen: HeadersInit | undefined;
+  const spy = async (_input: string | URL | Request, init?: RequestInit) => {
+    seen = init?.headers;
+    return new Response(null, { status: 200 });
+  };
+  await checkUrl("https://a.test", { timeoutMs: 500, retries: 0, headers: { "X-Env": "prod" } }, spy as typeof fetch);
+  assert.deepEqual(seen, { "X-Env": "prod" });
+});
