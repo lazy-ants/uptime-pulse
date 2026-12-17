@@ -30,6 +30,7 @@ Options:
 | `--timeout <ms>` | per-request timeout (default 5000) |
 | `--retries <n>` | extra attempts on failure (default 0) |
 | `--concurrency <n>` | how many URLs are checked at once (default 10) |
+| `--max-latency <ms>` | count a slower 2xx/3xx response as down (retried like any failure) |
 | `-H, --header "Name: value"` | add a request header, repeatable |
 | `--json` | machine-readable output |
 | `--version` | print the version |

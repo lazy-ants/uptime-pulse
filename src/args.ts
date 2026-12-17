@@ -4,6 +4,8 @@ export interface CliArgs {
   retries: number;
   /** maximum number of URLs checked at the same time */
   concurrency: number;
+  /** responses slower than this count as down; unset means no limit */
+  maxLatencyMs?: number;
   json: boolean;
   version: boolean;
   /** true when a lone `-` asks for URLs on stdin */
@@ -17,15 +19,16 @@ export function parseArgs(argv: string[]): CliArgs {
     const a = argv[i]!;
     if (a === "--version") return { ...args, version: true };
     if (a === "--json") args.json = true;
-    else if (a === "--timeout" || a === "--retries" || a === "--concurrency") {
+    else if (a === "--timeout" || a === "--retries" || a === "--concurrency" || a === "--max-latency") {
       const raw = argv[++i];
       const n = Number(raw);
       if (raw === undefined || !Number.isInteger(n) || n < 0) {
         throw new Error(`${a} expects a non-negative integer`);
       }
-      if (a === "--concurrency") {
+      if (a === "--concurrency" || a === "--max-latency") {
         if (n < 1) throw new Error(`${a} expects a positive integer`);
-        args.concurrency = n;
+        if (a === "--concurrency") args.concurrency = n;
+        else args.maxLatencyMs = n;
       } else if (a === "--timeout") args.timeoutMs = n;
       else args.retries = n;
     } else if (a === "-H" || a === "--header") {

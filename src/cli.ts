@@ -17,7 +17,7 @@ async function main(): Promise<number> {
     args = parseArgs(process.argv.slice(2));
   } catch (err) {
     console.error(`error: ${(err as Error).message}`);
-    console.error("usage: uptime-pulse [--timeout ms] [--retries n] [--concurrency n] [-H \"Name: value\"] [--json] [--version] <url>... | -");
+    console.error("usage: uptime-pulse [--timeout ms] [--retries n] [--concurrency n] [--max-latency ms] [-H \"Name: value\"] [--json] [--version] <url>... | -");
     return 2;
   }
 
@@ -39,6 +39,7 @@ async function main(): Promise<number> {
     timeoutMs: args.timeoutMs,
     retries: args.retries,
     concurrency: args.concurrency,
+    ...(args.maxLatencyMs === undefined ? {} : { maxLatencyMs: args.maxLatencyMs }),
     headers: args.headers,
   });
   if (args.json) {

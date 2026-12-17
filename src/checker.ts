@@ -33,14 +33,17 @@ async function singleAttempt(
       ...(options.headers ? { headers: options.headers } : {}),
     });
     const latencyMs = Math.round(performance.now() - started);
-    const up = res.status >= 200 && res.status < 400;
+    const okStatus = res.status >= 200 && res.status < 400;
+    const slow = okStatus && options.maxLatencyMs !== undefined && latencyMs > options.maxLatencyMs;
+    const up = okStatus && !slow;
+    const error = slow ? `latency ${latencyMs}ms exceeds ${options.maxLatencyMs}ms` : `unexpected status ${res.status}`;
     return {
       url,
       status: up ? "up" : "down",
       httpStatus: res.status,
       latencyMs,
       attempts: attempt,
-      ...(up ? {} : { error: `unexpected status ${res.status}` }),
+      ...(up ? {} : { error }),
     };
   } catch (err) {
     return {

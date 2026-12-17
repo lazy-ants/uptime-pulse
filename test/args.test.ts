@@ -51,3 +51,9 @@ test("rejects a concurrency that is not a positive integer", () => {
     assert.throws(() => parseArgs(["--concurrency", bad, "https://example.com"]), /--concurrency/);
   }
 });
+
+test("parses --max-latency and rejects zero", () => {
+  assert.equal(parseArgs(["https://a.test"]).maxLatencyMs, undefined);
+  assert.equal(parseArgs(["--max-latency", "250", "https://a.test"]).maxLatencyMs, 250);
+  assert.throws(() => parseArgs(["--max-latency", "0", "https://a.test"]), /--max-latency/);
+});

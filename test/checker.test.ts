@@ -92,3 +92,24 @@ test("checkAll handles an empty list and a limit above the list size", async () 
   assert.deepEqual(await checkAll([], options, fetcher), []);
   assert.equal((await checkAll(["https://example.com"], options, fetcher)).length, 1);
 });
+
+const delayed = (ms: number, status = 200) =>
+  (async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    return new Response(null, { status });
+  }) as unknown as typeof fetch;
+
+test("a successful but too slow response counts as down and is retried", async () => {
+  const r = await checkUrl("https://a.test", { timeoutMs: 1000, retries: 1, maxLatencyMs: 5 }, delayed(30));
+  assert.equal(r.status, "down");
+  assert.equal(r.httpStatus, 200);
+  assert.equal(r.attempts, 2);
+  assert.match(r.error ?? "", /^latency \d+ms exceeds 5ms$/);
+});
+
+test("a response within --max-latency is up, and a bad status keeps its own error", async () => {
+  const options = { timeoutMs: 1000, retries: 0, maxLatencyMs: 500 };
+  assert.equal((await checkUrl("https://a.test", options, delayed(0))).status, "up");
+  const bad = await checkUrl("https://a.test", { ...options, maxLatencyMs: 5 }, delayed(30, 503));
+  assert.equal(bad.error, "unexpected status 503");
+});

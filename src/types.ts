@@ -1,6 +1,8 @@
 export interface CheckOptions {
   timeoutMs: number;
   retries: number;
+  /** a slower successful response counts as down (and is retried) */
+  maxLatencyMs?: number;
   /** unlimited when omitted */
   concurrency?: number;
   headers?: Record<string, string>;
