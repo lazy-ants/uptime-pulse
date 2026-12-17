@@ -113,3 +113,19 @@ test("a response within --max-latency is up, and a bad status keeps its own erro
   const bad = await checkUrl("https://a.test", { ...options, maxLatencyMs: 5 }, delayed(30, 503));
   assert.equal(bad.error, "unexpected status 503");
 });
+
+test("the unread response body is cancelled, for up and down responses alike", async () => {
+  for (const status of [200, 503]) {
+    let cancelled = 0;
+    const body = new ReadableStream({ cancel: () => void cancelled++ });
+    const r = await checkUrl("https://a.test", opts, async () => new Response(body, { status }));
+    assert.equal(cancelled, 1);
+    assert.equal(r.httpStatus, status);
+  }
+});
+
+test("a body that cannot be cancelled does not turn a healthy site into a down one", async () => {
+  const body = new ReadableStream({ cancel: () => Promise.reject(new Error("boom")) });
+  const r = await checkUrl("https://a.test", opts, async () => new Response(body, { status: 200 }));
+  assert.equal(r.status, "up");
+});

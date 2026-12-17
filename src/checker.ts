@@ -33,6 +33,9 @@ async function singleAttempt(
       ...(options.headers ? { headers: options.headers } : {}),
     });
     const latencyMs = Math.round(performance.now() - started);
+    // Only the status matters. An unread body would hold the connection open, so drop it;
+    // a failure to do that says nothing about whether the site is up.
+    await res.body?.cancel().catch(() => {});
     const okStatus = res.status >= 200 && res.status < 400;
     const slow = okStatus && options.maxLatencyMs !== undefined && latencyMs > options.maxLatencyMs;
     const up = okStatus && !slow;
