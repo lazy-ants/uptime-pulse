@@ -2,6 +2,8 @@ export interface CliArgs {
   urls: string[];
   timeoutMs: number;
   retries: number;
+  /** maximum number of URLs checked at the same time */
+  concurrency: number;
   json: boolean;
   version: boolean;
   /** true when a lone `-` asks for URLs on stdin */
@@ -10,18 +12,21 @@ export interface CliArgs {
 }
 
 export function parseArgs(argv: string[]): CliArgs {
-  const args: CliArgs = { urls: [], timeoutMs: 5000, retries: 0, json: false, version: false, readStdin: false, headers: {} };
+  const args: CliArgs = { urls: [], timeoutMs: 5000, retries: 0, concurrency: 10, json: false, version: false, readStdin: false, headers: {} };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a === "--version") return { ...args, version: true };
     if (a === "--json") args.json = true;
-    else if (a === "--timeout" || a === "--retries") {
+    else if (a === "--timeout" || a === "--retries" || a === "--concurrency") {
       const raw = argv[++i];
       const n = Number(raw);
       if (raw === undefined || !Number.isInteger(n) || n < 0) {
         throw new Error(`${a} expects a non-negative integer`);
       }
-      if (a === "--timeout") args.timeoutMs = n;
+      if (a === "--concurrency") {
+        if (n < 1) throw new Error(`${a} expects a positive integer`);
+        args.concurrency = n;
+      } else if (a === "--timeout") args.timeoutMs = n;
       else args.retries = n;
     } else if (a === "-H" || a === "--header") {
       const raw = argv[++i];

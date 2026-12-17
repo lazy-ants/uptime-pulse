@@ -4,7 +4,7 @@ import { parseArgs } from "../src/args.js";
 
 test("parses urls and defaults", () => {
   const a = parseArgs(["https://a.test"]);
-  assert.deepEqual(a, { urls: ["https://a.test"], timeoutMs: 5000, retries: 0, json: false, version: false, readStdin: false, headers: {} });
+  assert.deepEqual(a, { urls: ["https://a.test"], timeoutMs: 5000, retries: 0, concurrency: 10, json: false, version: false, readStdin: false, headers: {} });
 });
 
 test("parses options", () => {
@@ -39,4 +39,15 @@ test("-H collects headers and validates the format", () => {
   assert.deepEqual(a.headers, { Authorization: "Bearer abc", "X-Env": "prod" });
   assert.throws(() => parseArgs(["-H", "oops", "https://a.test"]), /Name: value/);
   assert.throws(() => parseArgs(["-H"]), /Name: value/);
+});
+
+test("parses --concurrency and defaults to 10", () => {
+  assert.equal(parseArgs(["https://example.com"]).concurrency, 10);
+  assert.equal(parseArgs(["--concurrency", "3", "https://example.com"]).concurrency, 3);
+});
+
+test("rejects a concurrency that is not a positive integer", () => {
+  for (const bad of ["0", "-1", "1.5", "x"]) {
+    assert.throws(() => parseArgs(["--concurrency", bad, "https://example.com"]), /--concurrency/);
+  }
 });

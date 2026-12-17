@@ -54,11 +54,21 @@ async function singleAttempt(
   }
 }
 
-/** Checks all URLs concurrently, preserving input order. */
-export function checkAll(
+/** Checks all URLs, at most `concurrency` at a time, preserving input order. */
+export async function checkAll(
   urls: string[],
   options: CheckOptions,
   fetcher: Fetcher = fetch,
 ): Promise<CheckResult[]> {
-  return Promise.all(urls.map((u) => checkUrl(u, options, fetcher)));
+  const results = new Array<CheckResult>(urls.length);
+  const limit = Math.min(options.concurrency ?? urls.length, urls.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < urls.length) {
+      const i = next++;
+      results[i] = await checkUrl(urls[i]!, options, fetcher);
+    }
+  };
+  await Promise.all(Array.from({ length: limit }, worker));
+  return results;
 }

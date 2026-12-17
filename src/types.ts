@@ -1,6 +1,8 @@
 export interface CheckOptions {
   timeoutMs: number;
   retries: number;
+  /** unlimited when omitted */
+  concurrency?: number;
   headers?: Record<string, string>;
 }
 

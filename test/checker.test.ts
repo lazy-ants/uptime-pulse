@@ -67,3 +67,28 @@ test("custom headers are forwarded to fetch", async () => {
   await checkUrl("https://a.test", { timeoutMs: 500, retries: 0, headers: { "X-Env": "prod" } }, spy as typeof fetch);
   assert.deepEqual(seen, { "X-Env": "prod" });
 });
+
+test("checkAll never exceeds the concurrency limit and keeps input order", async () => {
+  let active = 0;
+  let peak = 0;
+  const fetcher = (async (url: string) => {
+    peak = Math.max(peak, ++active);
+    // later URLs finish first, so completion order differs from input order
+    await new Promise((resolve) => setTimeout(resolve, 30 - Number(url.slice(-1)) * 5));
+    active--;
+    return new Response(null, { status: 200 });
+  }) as unknown as typeof fetch;
+  const urls = [0, 1, 2, 3, 4].map((n) => `https://example.com/${n}`);
+
+  const results = await checkAll(urls, { timeoutMs: 1000, retries: 0, concurrency: 2 }, fetcher);
+
+  assert.equal(peak, 2);
+  assert.deepEqual(results.map((r) => r.url), urls);
+});
+
+test("checkAll handles an empty list and a limit above the list size", async () => {
+  const fetcher = (async () => new Response(null, { status: 200 })) as unknown as typeof fetch;
+  const options = { timeoutMs: 1000, retries: 0, concurrency: 50 };
+  assert.deepEqual(await checkAll([], options, fetcher), []);
+  assert.equal((await checkAll(["https://example.com"], options, fetcher)).length, 1);
+});
