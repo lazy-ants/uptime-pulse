@@ -57,3 +57,9 @@ test("parses --max-latency and rejects zero", () => {
   assert.equal(parseArgs(["--max-latency", "250", "https://a.test"]).maxLatencyMs, 250);
   assert.throws(() => parseArgs(["--max-latency", "0", "https://a.test"]), /--max-latency/);
 });
+
+test("rejects a --timeout that would report every site as down", () => {
+  assert.throws(() => parseArgs(["--timeout", "0", "https://a.test"]), /positive integer/);
+  assert.throws(() => parseArgs(["--timeout", "9999999999", "https://a.test"]), /must not exceed/);
+  assert.equal(parseArgs(["--timeout", "2147483647", "https://a.test"]).timeoutMs, 2147483647);
+});

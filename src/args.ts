@@ -13,6 +13,9 @@ export interface CliArgs {
   headers: Record<string, string>;
 }
 
+/** The longest delay a Node.js timer supports. */
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
+
 export function parseArgs(argv: string[]): CliArgs {
   const args: CliArgs = { urls: [], timeoutMs: 5000, retries: 0, concurrency: 10, json: false, version: false, readStdin: false, headers: {} };
   for (let i = 0; i < argv.length; i++) {
@@ -25,12 +28,15 @@ export function parseArgs(argv: string[]): CliArgs {
       if (raw === undefined || !Number.isInteger(n) || n < 0) {
         throw new Error(`${a} expects a non-negative integer`);
       }
-      if (a === "--concurrency" || a === "--max-latency") {
-        if (n < 1) throw new Error(`${a} expects a positive integer`);
-        if (a === "--concurrency") args.concurrency = n;
-        else args.maxLatencyMs = n;
-      } else if (a === "--timeout") args.timeoutMs = n;
-      else args.retries = n;
+      if (a === "--retries") {
+        args.retries = n;
+        continue;
+      }
+      if (n < 1) throw new Error(`${a} expects a positive integer`);
+      if (a === "--concurrency") args.concurrency = n;
+      else if (a === "--max-latency") args.maxLatencyMs = n;
+      else if (n > MAX_TIMEOUT_MS) throw new Error(`--timeout must not exceed ${MAX_TIMEOUT_MS}`);
+      else args.timeoutMs = n;
     } else if (a === "-H" || a === "--header") {
       const raw = argv[++i];
       const sep = raw === undefined ? -1 : raw.indexOf(":");
