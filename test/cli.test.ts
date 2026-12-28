@@ -55,13 +55,13 @@ test("an invalid URL on stdin is a usage error, not a site that is down", async 
 
 test("a report larger than the pipe buffer arrives complete", async () => {
   const urls = Array.from({ length: 1500 }, (_, i) => `${base}/${i}`);
-  const child = spawn(process.execPath, ["--import", "tsx", CLI, "--json", "-"]);
-  child.stdin.end(urls.join("\n"));
-  // Start reading only when the pipe is full.
-  await new Promise((resolve) => child.stdout.once("readable", resolve));
-  await new Promise((resolve) => setTimeout(resolve, 500));
+  // A shell pipe with a reader that starts late. A child read from here late would not do: Node.js
+  // discards what is still unread when a child exits.
+  const child = spawn("sh", ["-c", '"$0" --import tsx "$1" --json - | { sleep 1; cat; }', process.execPath, CLI]);
   let stdout = "";
-  for await (const chunk of child.stdout) stdout += String(chunk);
+  child.stdout.setEncoding("utf8").on("data", (chunk: string) => (stdout += chunk));
+  child.stdin.end(urls.join("\n"));
+  await new Promise((resolve) => child.on("close", resolve));
   assert.equal((JSON.parse(stdout) as unknown[]).length, urls.length);
 });
 
