@@ -6,9 +6,9 @@ A tiny TypeScript/Node.js CLI that checks a list of URLs and reports status and 
 
 ```
 $ uptime-pulse --retries 1 https://example.com https://httpstat.us/503
-STATUS  CODE  LATENCY  URL
+STATUS  CODE  LATENCY  URL                      ERROR
 UP      200   143ms    https://example.com
-DOWN    503   201ms    https://httpstat.us/503
+DOWN    503   201ms    https://httpstat.us/503  unexpected status 503
 
 1/2 up
 ```
