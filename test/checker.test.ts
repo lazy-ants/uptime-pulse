@@ -153,3 +153,24 @@ test("a timeout names the limit", async () => {
   const r = await checkUrl("https://a.test", { timeoutMs: 20, retries: 0 }, hanging);
   assert.equal(r.error, "no response within 20ms");
 });
+
+test("credentials in the URL are sent as Basic auth and the password is not reported", async () => {
+  const requests: { url: string; headers: HeadersInit | undefined }[] = [];
+  const spy = (async (url: string, init?: RequestInit) => {
+    requests.push({ url, headers: init?.headers });
+    new Request(url, init); // throws for the URLs that the real fetch refuses
+    return new Response(null, { status: 200 });
+  }) as unknown as typeof fetch;
+
+  const r = await checkUrl("https://user:p%40ss@a.test/x", opts, spy);
+  assert.equal(r.status, "up");
+  assert.equal(r.url, "https://user:***@a.test/x");
+  assert.deepEqual(requests[0], {
+    url: "https://a.test/x",
+    headers: { Authorization: `Basic ${Buffer.from("user:p@ss").toString("base64")}` },
+  });
+
+  const own = { authorization: "Bearer t" };
+  await checkUrl("https://user:100%@a.test", { ...opts, headers: own }, spy);
+  assert.deepEqual(requests[1]!.headers, own);
+});

@@ -9,28 +9,64 @@ export async function checkUrl(
   fetcher: Fetcher = fetch,
 ): Promise<CheckResult> {
   const maxAttempts = options.retries + 1;
+  const target = splitCredentials(url, options.headers);
   let last: CheckResult | undefined;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    last = await singleAttempt(url, options, attempt, fetcher);
+    last = await singleAttempt(target, options, attempt, fetcher);
     if (last.status === "up") return last;
   }
   return last as CheckResult;
 }
 
+interface Target {
+  requestUrl: string;
+  /** the URL as reported, without the password */
+  url: string;
+  headers: Record<string, string> | undefined;
+}
+
+/** `fetch` refuses `https://user:password@host`, so the credentials are sent as a header. */
+function splitCredentials(url: string, headers: Record<string, string> | undefined): Target {
+  const parsed = URL.canParse(url) ? new URL(url) : undefined;
+  if (!parsed || (!parsed.username && !parsed.password)) return { requestUrl: url, url, headers };
+
+  const credentials = `${decode(parsed.username)}:${decode(parsed.password)}`;
+  if (parsed.password) parsed.password = "***";
+  const shown = parsed.href;
+  parsed.username = "";
+  parsed.password = "";
+  const overridden = Object.keys(headers ?? {}).some((name) => name.toLowerCase() === "authorization");
+  return {
+    requestUrl: parsed.href,
+    url: shown,
+    headers: overridden
+      ? headers
+      : { ...headers, Authorization: `Basic ${Buffer.from(credentials).toString("base64")}` },
+  };
+}
+
+function decode(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text; // a stray %
+  }
+}
+
 async function singleAttempt(
-  url: string,
+  { requestUrl, url, headers }: Target,
   options: CheckOptions,
   attempt: number,
   fetcher: Fetcher,
 ): Promise<CheckResult> {
   const started = performance.now();
   try {
-    const res = await fetcher(url, {
+    const res = await fetcher(requestUrl, {
       method: "GET",
       redirect: "manual",
       signal: AbortSignal.timeout(options.timeoutMs),
-      ...(options.headers ? { headers: options.headers } : {}),
+      ...(headers ? { headers } : {}),
     });
     const latencyMs = Math.round(performance.now() - started);
     // Only the status matters. An unread body would hold the connection open, so drop it;

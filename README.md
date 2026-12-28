@@ -56,6 +56,9 @@ npm run typecheck
 
 Redirects are not followed: any 2xx/3xx response counts as up.
 
+Credentials in a URL (`https://user:password@host`) are sent as Basic auth, unless `-H` sets
+`Authorization`. The output shows `***` in place of the password.
+
 ## License
 
 MIT © Lazy Ants
