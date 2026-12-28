@@ -57,4 +57,12 @@ async function main(): Promise<number> {
   return results.every((r) => r.status === "up") ? 0 : 1;
 }
 
-main().then((code) => process.exit(code));
+// The reader may leave early, as in `uptime-pulse ... | head`.
+process.stdout.on("error", (err: NodeJS.ErrnoException) => {
+  if (err.code !== "EPIPE") throw err;
+});
+
+// Not process.exit(): it drops whatever a slow reader of a pipe has not taken yet.
+main().then((code) => {
+  process.exitCode = code;
+});

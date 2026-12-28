@@ -52,3 +52,26 @@ test("an invalid URL on stdin is a usage error, not a site that is down", async 
   assert.equal(r.stdout, "");
   assert.match(r.stderr, /invalid URL: example\.com/);
 });
+
+test("a report larger than the pipe buffer arrives complete", async () => {
+  const urls = Array.from({ length: 1500 }, (_, i) => `${base}/${i}`);
+  const child = spawn(process.execPath, ["--import", "tsx", CLI, "--json", "-"]);
+  child.stdin.end(urls.join("\n"));
+  // Start reading only when the pipe is full.
+  await new Promise((resolve) => child.stdout.once("readable", resolve));
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  let stdout = "";
+  for await (const chunk of child.stdout) stdout += String(chunk);
+  assert.equal((JSON.parse(stdout) as unknown[]).length, urls.length);
+});
+
+test("a reader that leaves early is not an error", async () => {
+  const child = spawn(process.execPath, ["--import", "tsx", CLI, "--json", "-"]);
+  let stderr = "";
+  child.stderr.setEncoding("utf8").on("data", (chunk: string) => (stderr += chunk));
+  child.stdout.destroy();
+  child.stdin.end(`${base}\n`.repeat(500));
+  const code = await new Promise((resolve) => child.on("close", resolve));
+  assert.equal(stderr, "");
+  assert.equal(code, 0);
+});
