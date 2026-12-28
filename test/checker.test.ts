@@ -129,3 +129,27 @@ test("a body that cannot be cancelled does not turn a healthy site into a down o
   const r = await checkUrl("https://a.test", opts, async () => new Response(body, { status: 200 }));
   assert.equal(r.status, "up");
 });
+
+test("a failed request reports the cause, not just that fetch failed", async () => {
+  const failing = (cause: unknown) => async () => {
+    throw new TypeError("fetch failed", { cause });
+  };
+  const errorFor = async (cause: unknown) => (await checkUrl("https://a.test", opts, failing(cause))).error;
+  assert.equal(await errorFor(new Error("certificate has expired")), "certificate has expired");
+  const perAddress = [new Error("connect ECONNREFUSED ::1:80"), new Error("connect ECONNREFUSED 127.0.0.1:80")];
+  assert.equal(await errorFor(new AggregateError(perAddress)), "connect ECONNREFUSED ::1:80");
+  assert.equal(await errorFor(undefined), "fetch failed");
+});
+
+test("a timeout names the limit", async () => {
+  const hanging = ((_url: string, init: RequestInit) =>
+    new Promise((_resolve, reject) => {
+      const keepAlive = setTimeout(() => {}, 5000);
+      init.signal!.addEventListener("abort", () => {
+        clearTimeout(keepAlive);
+        reject(init.signal!.reason);
+      });
+    })) as unknown as typeof fetch;
+  const r = await checkUrl("https://a.test", { timeoutMs: 20, retries: 0 }, hanging);
+  assert.equal(r.error, "no response within 20ms");
+});

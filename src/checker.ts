@@ -55,9 +55,19 @@ async function singleAttempt(
       httpStatus: null,
       latencyMs: Math.round(performance.now() - started),
       attempts: attempt,
-      error: err instanceof Error ? err.message : String(err),
+      error: describeError(err, options.timeoutMs),
     };
   }
+}
+
+/** `fetch` rejects with a bare "fetch failed" and keeps the reason in `cause`. */
+function describeError(err: unknown, timeoutMs: number): string {
+  if (!(err instanceof Error)) return String(err);
+  if (err.name === "TimeoutError") return `no response within ${timeoutMs}ms`;
+  let cause: unknown = err.cause;
+  // A host with several addresses fails with one error for each of them.
+  if (cause instanceof AggregateError && cause.errors.length > 0) cause = cause.errors[0];
+  return cause instanceof Error && cause.message ? cause.message : err.message;
 }
 
 /** Checks all URLs, at most `concurrency` at a time, preserving input order. */
