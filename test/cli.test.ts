@@ -1,0 +1,54 @@
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { fileURLToPath } from "node:url";
+
+const CLI = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
+
+let server: Server;
+let base: string;
+
+before(async () => {
+  server = createServer((req, res) => {
+    res.statusCode = req.url === "/down" ? 503 : 200;
+    res.end("ok");
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+after(() => {
+  server.closeAllConnections();
+  server.close();
+});
+
+function run(args: string[], stdin = ""): Promise<{ code: number | null; stdout: string; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ["--import", "tsx", CLI, ...args]);
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8").on("data", (chunk: string) => (stdout += chunk));
+    child.stderr.setEncoding("utf8").on("data", (chunk: string) => (stderr += chunk));
+    child.on("error", reject);
+    child.on("close", (code) => resolve({ code, stdout, stderr }));
+    child.stdin.end(stdin);
+  });
+}
+
+test("exit code is 0 when everything is up and 1 when something is down", async () => {
+  const up = await run([base]);
+  assert.equal(up.code, 0);
+  assert.match(up.stdout, /1\/1 up/);
+  const down = await run([base, `${base}/down`]);
+  assert.equal(down.code, 1);
+  assert.match(down.stdout, /1\/2 up/);
+});
+
+test("an invalid URL on stdin is a usage error, not a site that is down", async () => {
+  const r = await run(["-"], `${base}\nexample.com\n`);
+  assert.equal(r.code, 2);
+  assert.equal(r.stdout, "");
+  assert.match(r.stderr, /invalid URL: example\.com/);
+});

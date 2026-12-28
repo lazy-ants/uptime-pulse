@@ -63,3 +63,10 @@ test("rejects a --timeout that would report every site as down", () => {
   assert.throws(() => parseArgs(["--timeout", "9999999999", "https://a.test"]), /must not exceed/);
   assert.equal(parseArgs(["--timeout", "2147483647", "https://a.test"]).timeoutMs, 2147483647);
 });
+
+test("rejects URLs without an http or https scheme", () => {
+  for (const bad of ["localhost:3000", "example.com", "example.com:443", "ftp://a.test", "file:///etc/hosts"]) {
+    assert.throws(() => parseArgs([bad]), /invalid URL: .*expected http/, bad);
+  }
+  assert.equal(parseArgs(["http://localhost:3000"]).urls.length, 1);
+});

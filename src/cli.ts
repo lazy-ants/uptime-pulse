@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { parseArgs } from "./args.js";
+import { assertHttpUrl, parseArgs } from "./args.js";
 import { checkAll } from "./checker.js";
 import { formatTable, summarize } from "./format.js";
 import { parseUrlList } from "./stdin.js";
@@ -31,6 +31,12 @@ async function main(): Promise<number> {
     urls.push(...parseUrlList(await readAll(process.stdin)));
     if (urls.length === 0) {
       console.error("error: no URLs on stdin");
+      return 2;
+    }
+    try {
+      urls.forEach(assertHttpUrl);
+    } catch (err) {
+      console.error(`error: ${(err as Error).message}`);
       return 2;
     }
   }

@@ -51,12 +51,19 @@ export function parseArgs(argv: string[]): CliArgs {
     }
   }
   if (args.urls.length === 0 && !args.readStdin) throw new Error("at least one URL is required");
-  for (const u of args.urls) {
-    try {
-      new URL(u);
-    } catch {
-      throw new Error(`invalid URL: ${u}`);
-    }
-  }
+  args.urls.forEach(assertHttpUrl);
   return args;
+}
+
+/** `localhost:3000` is a valid URL too, with the scheme `localhost:`, so the scheme is checked. */
+export function assertHttpUrl(raw: string): void {
+  let protocol: string | undefined;
+  try {
+    protocol = new URL(raw).protocol;
+  } catch {
+    // reported below
+  }
+  if (protocol !== "http:" && protocol !== "https:") {
+    throw new Error(`invalid URL: ${raw} (expected http://... or https://...)`);
+  }
 }
