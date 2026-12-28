@@ -10,3 +10,7 @@ test("ignores blank lines, comments and CRLF", () => {
 test("empty input gives an empty list", () => {
   assert.deepEqual(parseUrlList(""), []);
 });
+
+test("keeps a # that is part of the URL", () => {
+  assert.deepEqual(parseUrlList("https://a.test/#/login # the app\n  # note\n#x"), ["https://a.test/#/login"]);
+});
