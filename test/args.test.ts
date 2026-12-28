@@ -70,3 +70,11 @@ test("rejects URLs without an http or https scheme", () => {
   }
   assert.equal(parseArgs(["http://localhost:3000"]).urls.length, 1);
 });
+
+test("rejects headers that no request can carry, without printing the value", () => {
+  assert.throws(() => parseArgs(["-H", "Bad Name: x", "https://a.test"]), /"Bad Name"/);
+  assert.throws(
+    () => parseArgs(["-H", "Authorization: Bearer s€cret", "https://a.test"]),
+    (err: Error) => /"Authorization"/.test(err.message) && !err.message.includes("cret"),
+  );
+});

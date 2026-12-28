@@ -41,7 +41,15 @@ export function parseArgs(argv: string[]): CliArgs {
       const raw = argv[++i];
       const sep = raw === undefined ? -1 : raw.indexOf(":");
       if (raw === undefined || sep <= 0) throw new Error(`${a} expects "Name: value"`);
-      args.headers[raw.slice(0, sep).trim()] = raw.slice(sep + 1).trim();
+      const name = raw.slice(0, sep).trim();
+      const value = raw.slice(sep + 1).trim();
+      try {
+        new Headers([[name, value]]);
+      } catch {
+        // The value may be a token, so only the name is printed.
+        throw new Error(`${a}: "${name}" has a name or value that HTTP does not allow`);
+      }
+      args.headers[name] = value;
     } else if (a.startsWith("--")) {
       throw new Error(`unknown option ${a}`);
     } else if (a === "-") {
