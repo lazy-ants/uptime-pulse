@@ -4,7 +4,7 @@ import { parseArgs } from "../src/args.js";
 
 test("parses urls and defaults", () => {
   const a = parseArgs(["https://a.test"]);
-  assert.deepEqual(a, { urls: ["https://a.test"], timeoutMs: 5000, retries: 0, retryDelayMs: 1000, concurrency: 10, json: false, version: false, readStdin: false, headers: {} });
+  assert.deepEqual(a, { urls: ["https://a.test"], timeoutMs: 5000, retries: 0, retryDelayMs: 1000, concurrency: 10, json: false, version: false, help: false, readStdin: false, headers: {} });
 });
 
 test("parses options", () => {
@@ -94,4 +94,8 @@ test("--retry-delay is a second by default, may be 0 and has the timer limit", (
   assert.equal(parseArgs(["https://a.test"]).retryDelayMs, 1000);
   assert.equal(parseArgs(["--retry-delay", "0", "https://a.test"]).retryDelayMs, 0);
   assert.throws(() => parseArgs(["--retry-delay", String(2 ** 31), "https://a.test"]), /--retry-delay must not exceed/);
+});
+
+test("a mistyped short option is an unknown option, not an invalid URL", () => {
+  assert.throws(() => parseArgs(["-x", "https://a.test"]), /unknown option -x/);
 });

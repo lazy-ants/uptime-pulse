@@ -1,6 +1,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
@@ -74,4 +75,16 @@ test("a reader that leaves early is not an error", async () => {
   const code = await new Promise((resolve) => child.on("close", resolve));
   assert.equal(stderr, "");
   assert.equal(code, 0);
+});
+
+test("--help lists every option of the README on stdout", async () => {
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const documented = [...readme.matchAll(/^\| `.*?(--[a-z-]+)/gm)].map((m) => m[1]!);
+  assert.ok(documented.length >= 9);
+  for (const flag of ["--help", "-h"]) {
+    const r = await run([flag]);
+    assert.equal(r.code, 0);
+    assert.equal(r.stderr, "");
+    for (const option of documented) assert.ok(r.stdout.includes(`${option} `), option);
+  }
 });

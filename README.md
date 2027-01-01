@@ -35,6 +35,7 @@ Options:
 | `-H, --header "Name: value"` | add a request header, repeatable |
 | `--json` | machine-readable output |
 | `--version` | print the version |
+| `-h`, `--help` | print the options |
 | `-` | read URLs from stdin (one per line, `#` comments allowed) |
 
 ```bash

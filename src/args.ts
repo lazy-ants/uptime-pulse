@@ -10,6 +10,7 @@ export interface CliArgs {
   maxLatencyMs?: number;
   json: boolean;
   version: boolean;
+  help: boolean;
   /** true when a lone `-` asks for URLs on stdin */
   readStdin: boolean;
   headers: Record<string, string>;
@@ -19,10 +20,11 @@ export interface CliArgs {
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
 export function parseArgs(argv: string[]): CliArgs {
-  const args: CliArgs = { urls: [], timeoutMs: 5000, retries: 0, retryDelayMs: 1000, concurrency: 10, json: false, version: false, readStdin: false, headers: {} };
+  const args: CliArgs = { urls: [], timeoutMs: 5000, retries: 0, retryDelayMs: 1000, concurrency: 10, json: false, version: false, help: false, readStdin: false, headers: {} };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a === "--version") return { ...args, version: true };
+    if (a === "--help" || a === "-h") return { ...args, help: true };
     if (a === "--json") args.json = true;
     else if (a === "--timeout" || a === "--retries" || a === "--retry-delay" || a === "--concurrency" || a === "--max-latency") {
       const raw = argv[++i];
@@ -58,10 +60,10 @@ export function parseArgs(argv: string[]): CliArgs {
         throw new Error(`${a}: "${name}" has a name or value that HTTP does not allow`);
       }
       args.headers[name] = value;
-    } else if (a.startsWith("--")) {
-      throw new Error(`unknown option ${a}`);
     } else if (a === "-") {
       args.readStdin = true;
+    } else if (a.startsWith("-")) {
+      throw new Error(`unknown option ${a}`);
     } else {
       args.urls.push(a);
     }

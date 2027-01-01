@@ -5,6 +5,24 @@ import { formatTable, summarize } from "./format.js";
 import { parseUrlList } from "./stdin.js";
 import { VERSION } from "./version.js";
 
+const USAGE = "usage: uptime-pulse [options] <url>... | -";
+
+const HELP = `${USAGE}
+
+Checks that each URL answers with 2xx or 3xx. A lone - reads URLs from stdin, one per line.
+
+  --timeout <ms>        per-request timeout (default 5000)
+  --retries <n>         extra attempts on failure (default 0)
+  --retry-delay <ms>    pause before each extra attempt (default 1000)
+  --concurrency <n>     how many URLs are checked at once (default 10)
+  --max-latency <ms>    count a slower response as down
+  -H, --header <h>      add a request header, "Name: value", repeatable
+  --json                machine-readable output
+  --version             print the version
+  -h, --help            print this help
+
+Exit code: 0 all up, 1 at least one down, 2 bad arguments.`;
+
 async function readAll(stream: NodeJS.ReadableStream): Promise<string> {
   const chunks: Buffer[] = [];
   for await (const chunk of stream) chunks.push(Buffer.from(chunk));
@@ -17,8 +35,13 @@ async function main(): Promise<number> {
     args = parseArgs(process.argv.slice(2));
   } catch (err) {
     console.error(`error: ${(err as Error).message}`);
-    console.error("usage: uptime-pulse [--timeout ms] [--retries n] [--retry-delay ms] [--concurrency n] [--max-latency ms] [-H \"Name: value\"] [--json] [--version] <url>... | -");
+    console.error(`${USAGE}\ntry uptime-pulse --help`);
     return 2;
+  }
+
+  if (args.help) {
+    console.log(HELP);
+    return 0;
   }
 
   if (args.version) {
