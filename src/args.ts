@@ -2,6 +2,8 @@ export interface CliArgs {
   urls: string[];
   timeoutMs: number;
   retries: number;
+  /** pause before each retry */
+  retryDelayMs: number;
   /** maximum number of URLs checked at the same time */
   concurrency: number;
   /** responses slower than this count as down; unset means no limit */
@@ -17,12 +19,12 @@ export interface CliArgs {
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
 export function parseArgs(argv: string[]): CliArgs {
-  const args: CliArgs = { urls: [], timeoutMs: 5000, retries: 0, concurrency: 10, json: false, version: false, readStdin: false, headers: {} };
+  const args: CliArgs = { urls: [], timeoutMs: 5000, retries: 0, retryDelayMs: 1000, concurrency: 10, json: false, version: false, readStdin: false, headers: {} };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a === "--version") return { ...args, version: true };
     if (a === "--json") args.json = true;
-    else if (a === "--timeout" || a === "--retries" || a === "--concurrency" || a === "--max-latency") {
+    else if (a === "--timeout" || a === "--retries" || a === "--retry-delay" || a === "--concurrency" || a === "--max-latency") {
       const raw = argv[++i];
       const n = Number(raw);
       if (raw === undefined || !Number.isInteger(n) || n < 0) {
@@ -32,10 +34,16 @@ export function parseArgs(argv: string[]): CliArgs {
         args.retries = n;
         continue;
       }
+      if (a === "--timeout" || a === "--retry-delay") {
+        if (n > MAX_TIMEOUT_MS) throw new Error(`${a} must not exceed ${MAX_TIMEOUT_MS}`);
+      }
+      if (a === "--retry-delay") {
+        args.retryDelayMs = n;
+        continue;
+      }
       if (n < 1) throw new Error(`${a} expects a positive integer`);
       if (a === "--concurrency") args.concurrency = n;
       else if (a === "--max-latency") args.maxLatencyMs = n;
-      else if (n > MAX_TIMEOUT_MS) throw new Error(`--timeout must not exceed ${MAX_TIMEOUT_MS}`);
       else args.timeoutMs = n;
     } else if (a === "-H" || a === "--header") {
       const raw = argv[++i];

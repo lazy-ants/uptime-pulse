@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import type { CheckOptions, CheckResult } from "./types.js";
 
 export type Fetcher = typeof fetch;
@@ -13,6 +14,7 @@ export async function checkUrl(
   let last: CheckResult | undefined;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    if (attempt > 1 && options.retryDelayMs) await sleep(options.retryDelayMs);
     last = await singleAttempt(target, options, attempt, fetcher);
     if (last.status === "up") return last;
   }

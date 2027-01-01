@@ -174,3 +174,18 @@ test("credentials in the URL are sent as Basic auth and the password is not repo
   await checkUrl("https://user:100%@a.test", { ...opts, headers: own }, spy);
   assert.deepEqual(requests[1]!.headers, own);
 });
+
+test("a site that is back after a moment is up when retries wait", async () => {
+  const back = performance.now() + 60;
+  const restarting = async () => new Response(null, { status: performance.now() < back ? 502 : 200 });
+  const r = await checkUrl("https://a.test", { timeoutMs: 500, retries: 1, retryDelayMs: 80 }, restarting);
+  assert.equal(r.status, "up");
+  assert.equal(r.attempts, 2);
+});
+
+test("there is no pause before the first attempt or after the last", async () => {
+  const started = performance.now();
+  await checkUrl("https://a.test", { timeoutMs: 500, retries: 0, retryDelayMs: 5000 }, respond(500));
+  await checkUrl("https://a.test", { timeoutMs: 500, retries: 3, retryDelayMs: 5000 }, respond(200));
+  assert.ok(performance.now() - started < 1000);
+});
