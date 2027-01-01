@@ -78,3 +78,14 @@ test("rejects headers that no request can carry, without printing the value", ()
     (err: Error) => /"Authorization"/.test(err.message) && !err.message.includes("cret"),
   );
 });
+
+test("the error about an invalid URL does not contain the password", () => {
+  for (const [raw, shown] of [
+    ["htps://bob:secret@a.test/x", "htps://bob:***@a.test/x"],
+    ["bob:secret@a.test", "bob:***@a.test"],
+    ["https://bob:sec/ret@a.test", "https://bob:***@a.test"],
+    ["localhost:3000", "localhost:3000"],
+  ] as const) {
+    assert.throws(() => parseArgs([raw]), (err: Error) => err.message.startsWith(`invalid URL: ${shown} (`), raw);
+  }
+});

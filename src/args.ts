@@ -72,6 +72,11 @@ export function assertHttpUrl(raw: string): void {
     // reported below
   }
   if (protocol !== "http:" && protocol !== "https:") {
-    throw new Error(`invalid URL: ${raw} (expected http://... or https://...)`);
+    throw new Error(`invalid URL: ${hidePassword(raw)} (expected http://... or https://...)`);
   }
+}
+
+/** For text that is not a URL: a typo in it must not put the password into a log. */
+function hidePassword(raw: string): string {
+  return raw.replace(/^((?:[^/?#@]*\/\/)?[^/?#:@]*):.*@/, "$1:***@");
 }
