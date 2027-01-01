@@ -19,7 +19,16 @@ export interface CliArgs {
 /** The longest delay a Node.js timer supports. */
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
-export function parseArgs(argv: string[]): CliArgs {
+/** Turns `--name=value` into `--name value` for the options that take a value. */
+function splitAssignments(argv: string[]): string[] {
+  return argv.flatMap((a) => {
+    const match = /^(--(?:timeout|retries|retry-delay|concurrency|max-latency|header))=(.*)$/s.exec(a);
+    return match ? [match[1]!, match[2]!] : [a];
+  });
+}
+
+export function parseArgs(input: string[]): CliArgs {
+  const argv = splitAssignments(input);
   const args: CliArgs = { urls: [], timeoutMs: 5000, retries: 0, retryDelayMs: 1000, concurrency: 10, json: false, version: false, help: false, readStdin: false, headers: {} };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
@@ -29,7 +38,7 @@ export function parseArgs(argv: string[]): CliArgs {
     else if (a === "--timeout" || a === "--retries" || a === "--retry-delay" || a === "--concurrency" || a === "--max-latency") {
       const raw = argv[++i];
       const n = Number(raw);
-      if (raw === undefined || !Number.isInteger(n) || n < 0) {
+      if (!raw?.trim() || !Number.isInteger(n) || n < 0) {
         throw new Error(`${a} expects a non-negative integer`);
       }
       if (a === "--retries") {

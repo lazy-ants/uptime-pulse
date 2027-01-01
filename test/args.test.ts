@@ -99,3 +99,17 @@ test("--retry-delay is a second by default, may be 0 and has the timer limit", (
 test("a mistyped short option is an unknown option, not an invalid URL", () => {
   assert.throws(() => parseArgs(["-x", "https://a.test"]), /unknown option -x/);
 });
+
+test("a value may follow an equals sign", () => {
+  const a = parseArgs(["--retries=2", "--timeout=100", "--header=X-Q: a=b", "https://a.test/?--retries=9"]);
+  assert.equal(a.retries, 2);
+  assert.equal(a.timeoutMs, 100);
+  assert.deepEqual(a.headers, { "X-Q": "a=b" });
+  assert.deepEqual(a.urls, ["https://a.test/?--retries=9"]);
+  assert.throws(() => parseArgs(["--json=1", "https://a.test"]), /unknown option --json=1/);
+});
+
+test("an empty value is not read as 0", () => {
+  assert.throws(() => parseArgs(["--retries=", "https://a.test"]), /--retries expects/);
+  assert.throws(() => parseArgs(["--retry-delay", "", "https://a.test"]), /--retry-delay expects/);
+});

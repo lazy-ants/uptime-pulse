@@ -38,6 +38,8 @@ Options:
 | `-h`, `--help` | print the options |
 | `-` | read URLs from stdin (one per line, `#` comments allowed) |
 
+A value may also follow an equals sign: `--retries=2`.
+
 ```bash
 cat urls.txt | uptime-pulse -H "Authorization: Bearer $TOKEN" --retries 2 -
 ```
